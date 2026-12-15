@@ -5,7 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const gateway = require('./gateway');
 
-const PORT = Number(process.env.WEB_PORT || 3000);
+const PORT = Number(process.env.WEB_PORT || process.env.PORT || 3000);
 const HOST = process.env.WEB_HOST || '0.0.0.0';
 const TOKEN = process.env.WEB_TOKEN || '';
 const CORS_ORIGIN = process.env.WEB_CORS_ORIGIN || '*';

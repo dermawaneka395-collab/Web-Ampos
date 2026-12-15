@@ -184,7 +184,8 @@ const question = (text) => {
       rl.question(text, resolve);
     });
   };
-const store = makeInMemoryStore({ logger: pino().child({ level: 'silent', stream: 'store' }) })
+const { makeInMemoryStore: makeStore } = require('./lib/store');
+const store = makeStore()
 
 /*async function sockConnect() {
   const { state, saveCreds } = await useMultiFileAuthState(`./sockSessions`);

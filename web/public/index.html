@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hubungkan WhatsApp</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #f2f4f7; margin: 0; padding: 24px; color: #1d2939; }
+  .card { max-width: 440px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 18px; color: #667085; font-size: 14px; }
+  label { display: block; font-size: 13px; margin: 12px 0 4px; font-weight: 600; }
+  input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #d0d5dd; border-radius: 8px; font-size: 15px; }
+  button { width: 100%; margin-top: 14px; padding: 11px; border: 0; border-radius: 8px; background: #12b76a; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+  button.danger { background: #f04438; }
+  button:disabled { opacity: .6; cursor: default; }
+  .status { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #eaecf0; }
+  .status.ok { background: #d1fadf; color: #067647; }
+  .status.wait { background: #fef0c7; color: #b54708; }
+  .status.bad { background: #fee4e2; color: #b42318; }
+  .code { margin-top: 16px; text-align: center; font-size: 30px; letter-spacing: 6px; font-weight: 700; font-family: ui-monospace, monospace; background: #f9fafb; border: 1px dashed #98a2b3; border-radius: 10px; padding: 14px; }
+  ol { font-size: 14px; color: #475467; padding-left: 20px; }
+  .msg { margin-top: 12px; font-size: 14px; min-height: 18px; }
+  .msg.err { color: #b42318; }
+  .row { margin-top: 18px; padding-top: 14px; border-top: 1px solid #eaecf0; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Hubungkan WhatsApp</h1>
+  <p class="sub">Tanpa login panel. Masukkan nomor WhatsApp dan kode pairing akan tampil di sini.</p>
+
+  <div>Status: <span id="status" class="status">memuat...</span></div>
+  <div id="number" class="sub" style="margin-top:8px"></div>
+
+  <div id="pairBox">
+    <label for="server">Alamat server bot</label>
+    <input id="server" type="url" placeholder="https://bot.domainkamu.com (kosongkan jika halaman ini dari server bot)" autocomplete="off">
+
+    <label for="token">Token admin</label>
+    <input id="token" type="password" placeholder="WEB_TOKEN dari server" autocomplete="off">
+
+    <label for="phone">Nomor WhatsApp</label>
+    <input id="phone" type="tel" placeholder="628123456789" inputmode="numeric">
+
+    <button id="pairBtn">Minta Kode Pairing</button>
+    <div id="codeBox"></div>
+    <div id="msg" class="msg"></div>
+  </div>
+
+  <div class="row">
+    <button id="logoutBtn" class="danger">Reset Sesi WhatsApp</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var statusEl = document.getElementById('status');
+  var numberEl = document.getElementById('number');
+  var msgEl = document.getElementById('msg');
+  var codeBox = document.getElementById('codeBox');
+  var pairBtn = document.getElementById('pairBtn');
+  var logoutBtn = document.getElementById('logoutBtn');
+  var tokenEl = document.getElementById('token');
+  var phoneEl = document.getElementById('phone');
+  var serverEl = document.getElementById('server');
+  // Halaman bisa di-host di Vercel/web lain; isi alamat server bot di kolom di atas.
+  function base() { return (serverEl.value.trim() || '').replace(/\/+$/, ''); }
+
+  var LABELS = {
+    idle: ['Menunggu', 'wait'], connecting: ['Menghubungkan...', 'wait'],
+    waiting_pairing: ['Menunggu pairing', 'wait'], connected: ['Terhubung', 'ok'],
+    disconnected: ['Terputus', 'bad'], resetting: ['Mereset sesi...', 'wait']
+  };
+
+  function setMsg(text, isErr) {
+    msgEl.textContent = text || '';
+    msgEl.className = 'msg' + (isErr ? ' err' : '');
+  }
+
+  function renderStatus(s) {
+    var l = LABELS[s.status] || [s.status, 'wait'];
+    statusEl.textContent = l[0];
+    statusEl.className = 'status ' + l[1];
+    numberEl.textContent = s.connected && s.number ? 'Nomor bot: ' + s.number : '';
+    pairBtn.disabled = !!s.connected;
+  }
+
+  function poll() {
+    fetch(base() + '/api/status').then(function (r) { return r.json(); })
+      .then(renderStatus).catch(function () {
+        statusEl.textContent = 'Server tidak terjangkau';
+        statusEl.className = 'status bad';
+      });
+  }
+
+  function api(path, body) {
+    return fetch(base() + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-token': tokenEl.value.trim() },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.json().then(function (data) {
+        if (!r.ok) throw new Error(data.error || 'Gagal (' + r.status + ')');
+        return data;
+      });
+    });
+  }
+
+  pairBtn.addEventListener('click', function () {
+    setMsg('');
+    codeBox.textContent = '';
+    if (!tokenEl.value.trim()) return setMsg('Isi token admin dulu.', true);
+    if (!phoneEl.value.trim()) return setMsg('Isi nomor WhatsApp dulu.', true);
+    pairBtn.disabled = true;
+    api('/api/pair', { phone: phoneEl.value }).then(function (data) {
+      var box = document.createElement('div');
+      box.className = 'code';
+      box.textContent = data.code;
+      codeBox.appendChild(box);
+      var steps = document.createElement('ol');
+      ['Buka WhatsApp di HP', 'Perangkat tertaut > Tautkan perangkat', 'Pilih "Tautkan dengan nomor telepon"', 'Masukkan kode di atas'].forEach(function (t) {
+        var li = document.createElement('li'); li.textContent = t; steps.appendChild(li);
+      });
+      codeBox.appendChild(steps);
+      setMsg(data.hint || '');
+    }).catch(function (e) {
+      setMsg(e.message, true);
+    }).then(function () { pairBtn.disabled = false; poll(); });
+  });
+
+  logoutBtn.addEventListener('click', function () {
+    if (!tokenEl.value.trim()) return setMsg('Isi token admin dulu.', true);
+    if (!confirm('Reset sesi WhatsApp? Bot akan keluar dari perangkat ini.')) return;
+    api('/api/logout', {}).then(function () {
+      setMsg('Sesi direset. Silakan minta kode pairing baru.');
+      codeBox.textContent = '';
+      poll();
+    }).catch(function (e) { setMsg(e.message, true); });
+  });
+
+  poll();
+  setInterval(poll, 4000);
+})();
+</script>
+</body>
+</html>

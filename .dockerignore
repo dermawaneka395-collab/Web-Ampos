@@ -1,0 +1,6 @@
+node_modules
+connection
+sockSessions
+data
+.env
+*.log

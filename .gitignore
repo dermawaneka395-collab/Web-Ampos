@@ -4,4 +4,3 @@ sockSessions/
 data/
 .env
 *.log
-database.json

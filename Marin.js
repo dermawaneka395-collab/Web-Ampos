@@ -8253,7 +8253,7 @@ let teks = `
     "https://fgsi.dpdns.org/api/ai/sora2",
     {
       params: {
-        apikey: "fgsiapi-207e0c26-6d",
+        apikey: "",
         prompt: text,
         ratio: "",
         enhancePrompt: "true"
@@ -8314,7 +8314,7 @@ break
       "https://fgsi.dpdns.org/api/ai/music/sonu",
       {
         params: {
-          apikey: "fgsiapi-207e0c26-6d",
+          apikey: "",
           name,
           mood,
           genre,

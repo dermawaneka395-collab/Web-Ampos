@@ -23,7 +23,7 @@
         "@google/generative-ai": "^0.24.0",
         "@hapi/boom": "^10.0.0",
         "@vreden/youtube_scraper": "^1.2.0",
-        "@whiskeysockets/baileys": "6.6.0",
+        "@whiskeysockets/baileys": "latest",
         "awesome-phonenumber": "^2.70.0",
         "axios": "^1.13.2",
         "cfonts": "^3.3.0",

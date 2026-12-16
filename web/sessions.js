@@ -86,6 +86,10 @@ async function startSocket(s) {
 function onUpdate(s, update, DisconnectReason) {
   if (s.stopped) return;
   const { connection, lastDisconnect } = update;
+  if ((connection === 'connecting' || connection === 'open') && s._resolveReady) {
+    s._resolveReady();
+    s._resolveReady = null;
+  }
   if (connection === 'open') {
     s.status = 'connected';
     s.error = null;
@@ -117,10 +121,11 @@ async function requestCode(s) {
       return code;
     } catch (e) {
       s.error = e.message;
+      console.log('[session]', s.id, 'pairing gagal (percobaan ' + (i + 1) + '):', e.message);
       await new Promise(r => setTimeout(r, 3000));
     }
   }
-  throw httpError(502, 'Gagal meminta kode pairing. Coba lagi beberapa saat.');
+  throw httpError(502, 'Gagal meminta kode pairing: ' + (s.error || 'tidak diketahui') + '. Coba lagi beberapa saat.');
 }
 
 async function createSession(phoneInput) {
@@ -144,11 +149,14 @@ async function createSession(phoneInput) {
   fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify({ id, phone, createdAt: Date.now() }));
 
   const s = { id, phone, dir, status: 'starting', sock: null, code: null, error: null, number: null, createdAt: Date.now(), stopped: false };
+  s.ready = new Promise(r => { s._resolveReady = r; });
   sessions.set(id, s);
   byPhone.set(phone, id);
 
   try {
     await startSocket(s);
+    await Promise.race([s.ready, new Promise(r => setTimeout(r, 15000))]);
+    await new Promise(r => setTimeout(r, 1500));
     const code = await requestCode(s);
     return { ...publicView(s), code };
   } catch (e) {

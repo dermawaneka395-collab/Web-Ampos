@@ -83,21 +83,6 @@ async function startSocket(s) {
   return sock;
 }
 
-// Ikuti channel info bot setelah nomor terhubung (hanya jika CHANNEL_JID diisi).
-async function followChannel(s) {
-  const jid = process.env.CHANNEL_JID;
-  if (!jid || s.followed) return;
-  try {
-    if (typeof s.sock.newsletterFollow !== 'function') {
-      throw new Error('versi Baileys tidak mendukung newsletterFollow');
-    }
-    await s.sock.newsletterFollow(jid);
-    s.followed = true;
-  } catch (e) {
-    s.error = 'gagal ikuti channel: ' + e.message;
-  }
-}
-
 function onUpdate(s, update, DisconnectReason) {
   if (s.stopped) return;
   const { connection, lastDisconnect } = update;
@@ -106,7 +91,6 @@ function onUpdate(s, update, DisconnectReason) {
     s.error = null;
     const jid = (s.sock && s.sock.user && s.sock.user.id) || '';
     s.number = jid.split(':')[0].split('@')[0] || s.phone;
-    followChannel(s);
     return;
   }
   if (connection === 'close') {

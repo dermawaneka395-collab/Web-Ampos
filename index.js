@@ -1,3 +1,7 @@
+// Matikan hot-reload di produksi: watchFile bisa menjalankan ulang seluruh bot
+if (process.env.NODE_ENV === 'production' || process.env.DISABLE_HOT_RELOAD === 'true') {
+  require('fs').watchFile = () => {};
+}
 /**
 
 ╔═━━━━✦❘༻ Licensi Resmi ༺❘✦━━━━═╗
@@ -403,8 +407,7 @@ sock.ev.on('connection.update', async (update) => {
     }
 
     if (connection === 'open') {
-    await sock.newsletterFollow("120363186130999681@newsletter")
-    await autoJoinGroup(sock);
+    try { await autoJoinGroup(sock); } catch (e) { console.log('Gagal auto join grup:', e.message); }
         console.log(chalk.green("🟢 Bot berhasil terhubung ke WhatsApp!"));
     }
 });

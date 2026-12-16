@@ -4,8 +4,9 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const gateway = require('./gateway');
+const sessions = require('./sessions');
 
-const PORT = Number(process.env.WEB_PORT || process.env.PORT || 3000);
+const PORT = Number(process.env.WEB_PORT || 3000);
 const HOST = process.env.WEB_HOST || '0.0.0.0';
 const TOKEN = process.env.WEB_TOKEN || '';
 const CORS_ORIGIN = process.env.WEB_CORS_ORIGIN || '*';
@@ -37,7 +38,7 @@ function send(res, status, obj) {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': CORS_ORIGIN,
     'Access-Control-Allow-Headers': 'Content-Type, x-admin-token',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS'
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS'
   });
   res.end(JSON.stringify(obj));
 }
@@ -70,6 +71,27 @@ async function handle(req, res) {
   if (req.method === 'GET' && url.pathname === '/') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return res.end(PAGE);
+  }
+
+  // ===== API publik multi-session =====
+  if (req.method === 'POST' && url.pathname === '/api/sessions') {
+    if (!rateOk(ip)) return send(res, 429, { error: 'Terlalu banyak percobaan, tunggu 10 menit.' });
+    const body = await readBody(req);
+    const result = await sessions.createSession(body.phone);
+    return send(res, 200, { ok: true, ...result,
+      hint: 'Di WhatsApp: Perangkat tertaut > Tautkan perangkat > Tautkan dengan nomor telepon, lalu masukkan kode ini.' });
+  }
+  const sm = url.pathname.match(/^\/api\/sessions\/([a-f0-9]{16})$/);
+  if (sm && req.method === 'GET') {
+    const info = sessions.getSession(sm[1]);
+    return info ? send(res, 200, info) : send(res, 404, { error: 'Session tidak ditemukan.' });
+  }
+  if (sm && req.method === 'DELETE') {
+    const ok = await sessions.logoutSession(sm[1]);
+    return ok ? send(res, 200, { ok: true }) : send(res, 404, { error: 'Session tidak ditemukan.' });
+  }
+  if (req.method === 'GET' && url.pathname === '/api/stats') {
+    return send(res, 200, sessions.stats());
   }
 
   if (req.method === 'GET' && url.pathname === '/api/status') {
@@ -107,6 +129,7 @@ function startWebServer() {
       if (!res.headersSent) send(res, err.status || 500, { error: err.message || 'Server error' });
     });
   });
+  sessions.init().catch(err => console.error('[sessions]', err.message));
   server.listen(PORT, HOST, () => {
     console.log(`🌐 Web pairing aktif di http://${HOST}:${PORT}`);
     if (!TOKEN) console.log('⚠️  WEB_TOKEN belum diset, fitur pairing & logout dinonaktifkan.');

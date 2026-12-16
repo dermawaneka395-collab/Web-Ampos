@@ -4,7 +4,7 @@ const axios = require("axios");
 const handler = async (m, { reply, text, cmd, command, quoted }) => {
     try {
         // Konfigurasi GitHub - ISI TOKEN DAN USERNAME DI SINI
-        const GITHUB_TOKEN = ""; // Ganti dengan token GitHub Anda
+        const GITHUB_TOKEN = process.env.GITHUB_TOKEN || ""; // isi di environment
         const GITHUB_USERNAME = "zionjs0"; // Ganti dengan username GitHub Anda
         const REPO_NAME = "whatsapp-media"; // Nama repository
         const BRANCH = "main"; // Branch yang digunakan

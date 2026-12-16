@@ -7762,7 +7762,7 @@ let [emoji1, emoji2] = q.split`+`
 if (!emoji1) return reply(`\n*Penggunaan Salah!*\nKetik .emojimix 😄+😏\n`)
 if (!emoji2) return reply(`\n*Penggunaan Salah!*\nKetik .emojimix 😄+😏\n`)
 reply("Proses...")
-let anu = await fetchJson(`https://tenor.googleapis.com/v2/featured?key=&contentfilter=high&media_filter=png_transparent&component=proactive&collection=emoji_kitchen_v5&q=${encodeURIComponent(emoji1)}_${encodeURIComponent(emoji2)}`)
+let anu = await fetchJson(`https://tenor.googleapis.com/v2/featured?key=${process.env.GOOGLE_API_KEY || ''}&contentfilter=high&media_filter=png_transparent&component=proactive&collection=emoji_kitchen_v5&q=${encodeURIComponent(emoji1)}_${encodeURIComponent(emoji2)}`)
 for (let res of anu.results) {
 let encmedia = await sock.sendImageAsSticker(m.chat, res.url, m, {
 packname: namaBot,
@@ -8253,7 +8253,7 @@ let teks = `
     "https://fgsi.dpdns.org/api/ai/sora2",
     {
       params: {
-        apikey: "",
+        apikey: process.env.FGSI_APIKEY || "",
         prompt: text,
         ratio: "",
         enhancePrompt: "true"
@@ -8314,7 +8314,7 @@ break
       "https://fgsi.dpdns.org/api/ai/music/sonu",
       {
         params: {
-          apikey: "",
+          apikey: process.env.FGSI_APIKEY || "",
           name,
           mood,
           genre,
@@ -18884,7 +18884,7 @@ case 'linode2gb': {
     case 'cum': {
       if (!isOwner && !isPremium) return reply(mess.prem)
       m.reply("Loading 🔁")
-        const haha = `https://api.zeeoneofc.my.id/api/nsfw/${command}?apikey=QIO8xicLNkEV43Y`
+        const haha = `https://api.zeeoneofc.my.id/api/nsfw/${command}?apikey=${process.env.ZEEONE_APIKEY || ''}`
           sock.sendMessage(m.chat, {
             image: {
               url: haha
@@ -21163,7 +21163,7 @@ Link: ${yoo.link}`;
 
             case 'google': {
               if (!text) return m.reply(`Contoh: ${cmd} lyrra`)
-              const apiKey = ''
+              const apiKey = process.env.GOOGLE_API_KEY || ''
               const cx = 'e5c2be9c3f94c4bbb'
               const query = text
               const url = `https://www.googleapis.com/customsearch/v1?q=${query}&key=${apiKey}&cx=${cx}`

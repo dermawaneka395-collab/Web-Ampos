@@ -242,6 +242,17 @@ async function getNumber(prompt) {
   })
 }
 
+// Ambil versi WhatsApp Web terbaru; kalau gagal pakai versi cadangan.
+async function getWaVersion() {
+  try {
+    const { version } = await fetchLatestBaileysVersion();
+    return version;
+  } catch (e) {
+    console.log('⚠️ Gagal ambil versi WA terbaru, pakai cadangan:', e.message);
+    return [2, 3000, 1036404385];
+  }
+}
+
 async function sockConnect() {
   const { state, saveCreds } = await useMultiFileAuthState(process.env.SESSION_DIR || './connection');
 
@@ -255,7 +266,7 @@ async function sockConnect() {
     defaultQueryTimeoutMs: 0,
     keepAliveIntervalMs: 10000,
     generateHighQualityLinkPreview: true,
-    version: [2, 3000, 1036404385],
+    version: await getWaVersion(),
     browser: ["Ubuntu", "Chrome", "20.0.04"],
     logger: pino({ level: "fatal" }),
     auth: {

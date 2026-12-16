@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const gateway = require('./gateway');
 const sessions = require('./sessions');
 
-const PORT = Number(process.env.WEB_PORT || 3000);
+const PORT = Number(process.env.PORT || process.env.WEB_PORT || 3000);
 const HOST = process.env.WEB_HOST || '0.0.0.0';
 const TOKEN = process.env.WEB_TOKEN || '';
 const CORS_ORIGIN = process.env.WEB_CORS_ORIGIN || '*';

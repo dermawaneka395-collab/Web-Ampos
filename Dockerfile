@@ -12,9 +12,9 @@ RUN npm install --omit=dev --no-audit --no-fund --legacy-peer-deps
 COPY . .
 
 ENV NODE_ENV=production \
-    WEB_PORT=3000 \
     WEB_HOST=0.0.0.0 \
-    SESSION_DIR=/app/data/connection
+    SESSION_DIR=/app/data/connection \
+    SESSIONS_DIR=/app/data/sessions
 RUN mkdir -p /app/data
 
 EXPOSE 3000
